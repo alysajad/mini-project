@@ -15,13 +15,12 @@ function formatTime(seconds: number): string {
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 }
 
-// Estimated total duration for progress calculation
-const TOTAL_DURATION = 2700; // 45 min in seconds
-
 export default function WashProgressScreen() {
   const insets = useSafeAreaInsets();
   const [machine, setMachine] = useState<MachineState | null>(null);
   const [loading, setLoading] = useState(false);
+  const [totalDuration, setTotalDuration] = useState(1);
+  const [localTime, setLocalTime] = useState(0);
 
   const fetchData = async () => {
     setLoading(true);
@@ -41,9 +40,33 @@ export default function WashProgressScreen() {
     return () => clearInterval(interval);
   }, []);
 
+  // Sync local time with backend polling
+  useEffect(() => {
+    if (machine) {
+      setLocalTime(machine.timeRemaining);
+    }
+  }, [machine?.timeRemaining]);
+
+  // Local 1-second smooth countdown
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (machine?.status !== 'idle' && machine?.status !== 'completed' && localTime > 0) {
+      interval = setInterval(() => {
+        setLocalTime((prev) => Math.max(0, prev - 1));
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [machine?.status, localTime === 0]);
+
+  useEffect(() => {
+    if (machine?.timeRemaining && machine.timeRemaining > totalDuration) {
+      setTotalDuration(machine.timeRemaining);
+    }
+  }, [machine?.timeRemaining]);
+
   const progress = machine
-    ? machine.timeRemaining > 0
-      ? 1 - machine.timeRemaining / TOTAL_DURATION
+    ? localTime > 0
+      ? 1 - localTime / totalDuration
       : machine.status === 'completed'
       ? 1
       : 0
@@ -83,7 +106,7 @@ export default function WashProgressScreen() {
                 size={220}
                 strokeWidth={14}
                 color={progressColor}
-                label={formatTime(machine.timeRemaining)}
+                label={formatTime(localTime)}
                 sublabel={
                   machine.status === 'idle'
                     ? 'Ready'

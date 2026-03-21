@@ -1,15 +1,16 @@
 """
-End-to-end test: API-1 (port 8001) → API-2 (port 8000)
+End-to-end test: API-1 (port 8000) → API-2 (port 8002)
+Updated to match current camelCase API response formats.
 """
 import requests
 import json
 import sys
 import os
 
-API1_URL = "http://localhost:8001/predict"
-API2_URL = "http://localhost:8000/predict"
+API1_URL = "http://localhost:8000/predict"
+API2_URL = "http://localhost:8002/predict"
 # You need to provide a valid test image path here
-TEST_IMAGE = "test_image.jpg"  # Update this path to a real image file
+TEST_IMAGE = "OIP.jpg"  # Using the existing test image
 
 print("=" * 60)
 print("CHECKING TEST IMAGE EXISTS...")
@@ -30,10 +31,10 @@ print("=" * 60)
 
 try:
     with open(TEST_IMAGE, "rb") as f:
-        response1 = requests.post(API1_URL, files={"file": ("test_shirt.png", f, "image/png")})
+        response1 = requests.post(API1_URL, files={"files": (TEST_IMAGE, f, "image/jpeg")})
 except requests.exceptions.ConnectionError:
-    print("❌ Cannot connect to API-1. Make sure it's running on port 8001")
-    print("Run: python -m app.main")
+    print("❌ Cannot connect to API-1. Make sure it's running on port 8000")
+    print("Run: cd api1 && python main.py")
     sys.exit(1)
 
 print(f"Status: {response1.status_code}")
@@ -44,25 +45,30 @@ if response1.status_code != 200:
     print("API-1 failed. Stopping.")
     sys.exit(1)
 
-print("=" * 60)
-print("STEP 2: Sending API-1 output to API-2 (Washing Prediction)")
-print("=" * 60)
+# Verify API-1 response has the current format fields
+fabrics = api1_output.get("fabrics", [])
+if not fabrics:
+    print("❌ API-1 returned no fabrics")
+    sys.exit(1)
 
-# Verify API-1 response has required fields for API-2
-required_fields = ["filename", "predicted_material", "dirt_level", "garment_type", 
-                   "color_intensity", "fabric_care", "stain_types", "wash_urgency", 
-                   "is_retry"]
+first_result = fabrics[0]
+required_fields = ["name", "fiberCategory", "description", "dirtLevel", "confidence"]
 
-missing_fields = [field for field in required_fields if field not in api1_output]
+missing_fields = [field for field in required_fields if field not in first_result]
 if missing_fields:
-    print(f"⚠️  API-1 response missing fields: {missing_fields}")
-    print("This might be from an older API version. Proceeding anyway...")
+    print(f"⚠️  API-1 result missing fields: {missing_fields}")
+else:
+    print("✅ API-1 response has all required fields in camelCase")
+
+print("\n" + "=" * 60)
+print("STEP 2: Sending API-1 result to API-2 (Washing Prediction)")
+print("=" * 60)
 
 try:
-    response2 = requests.post(API2_URL, json=api1_output)
+    response2 = requests.post(API2_URL, json=first_result)
 except requests.exceptions.ConnectionError:
-    print("❌ Cannot connect to API-2. Make sure it's running on port 8000")
-    print("Run: python main.py")
+    print("❌ Cannot connect to API-2. Make sure it's running on port 8002")
+    print("Run: cd api2 && python main.py")
     sys.exit(1)
 
 print(f"Status: {response2.status_code}")
@@ -74,28 +80,25 @@ if response2.status_code == 200:
     print("\n" + "=" * 60)
     print("COMPREHENSIVE ANALYSIS RESULTS:")
     print("=" * 60)
-    
+
     # Display API-1 results
     print("📸 CLOTHING ANALYSIS (API-1):")
-    print(f"   Material: {api1_output.get('predicted_material', 'N/A')}")
-    print(f"   Dirt Level: {api1_output.get('dirt_level', 'N/A')}")
-    print(f"   Garment Type: {api1_output.get('garment_type', 'N/A')}")
-    print(f"   Color Intensity: {api1_output.get('color_intensity', 'N/A')}")
-    print(f"   Fabric Care: {api1_output.get('fabric_care', 'N/A')}")
-    print(f"   Stain Types: {', '.join(api1_output.get('stain_types', []))}")
-    print(f"   Wash Urgency: {api1_output.get('wash_urgency', 'N/A')}")
-    
-    # Display API-2 results  
+    print(f"   Material Type: {first_result.get('name', 'N/A')}")
+    print(f"   Fiber Category: {first_result.get('fiberCategory', 'N/A')}")
+    print(f"   Description: {first_result.get('description', 'N/A')}")
+    print(f"   Dirt Level: {first_result.get('dirtLevel', 'N/A')}/5")
+    print(f"   Confidence: {first_result.get('confidence', 'N/A')}")
+
+    # Display API-2 results
     print("\n🔧 WASHING PARAMETERS (API-2):")
-    print(f"   Wash Cycle: {api2_output.get('wash_cycle', 'N/A')}")
-    print(f"   Status: {api2_output.get('status', 'N/A')}")
     print(f"   Temperature: {api2_output.get('temperature', 'N/A')}°C")
-    print(f"   Water Level: {api2_output.get('water_level', 'N/A')}L")
-    print(f"   Detergent: {api2_output.get('detergent_amount', 'N/A')}mL")
-    print(f"   Soak Time: {api2_output.get('soak_time', 'N/A')} min")
-    print(f"   Spin Time: {api2_output.get('spin_time', 'N/A')} min")
-    if 'reasoning' in api2_output:
-        print(f"   Reasoning: {api2_output['reasoning']}")
+    print(f"   Water Level: {api2_output.get('water', 'N/A')}L")
+    print(f"   Detergent: {api2_output.get('detergent', 'N/A')}ml")
+    print(f"   Soak Time: {api2_output.get('soakTime', 'N/A')} min")
+    print(f"   Spin Speed: {api2_output.get('spinSpeed', 'N/A')} RPM")
+    print(f"   Duration: {api2_output.get('duration', 'N/A')} min")
+    print(f"   Wash Cycles: {api2_output.get('washCycles', 'N/A')}")
+    print(f"   Agitation Pattern: {api2_output.get('agitationPattern', 'N/A')}")
     print("=" * 60)
 else:
-    print("❌ API-2 failed.")
+    print(f"❌ API-2 failed with status {response2.status_code}")

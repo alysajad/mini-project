@@ -1,0 +1,19 @@
+
+> smart-washer@1.0.0 start
+> expo start --clear
+
+Starting project at /Users/tinkerspace/Desktop/mini/mini-project/frontend
+Starting Metro Bundler
+Port 8081 is busy running smart-washer in: /Users/tinkerspace/Desktop/mini/mini-project/frontend
+Error: listen EADDRINUSE: address already in use :::8081
+Error: listen EADDRINUSE: address already in use :::8081
+    at Server.setupListenHandle [as _listen2] (node:net:1940:16)
+    at listenInCluster (node:net:1997:12)
+    at Server.listen (node:net:2102:7)
+    at /Users/tinkerspace/Desktop/mini/mini-project/frontend/node_modules/expo/node_modules/@expo/cli/src/start/server/metro/runServer-fork.ts:135:16
+    at new Promise (<anonymous>)
+    at runServer (/Users/tinkerspace/Desktop/mini/mini-project/frontend/node_modules/expo/node_modules/@expo/cli/src/start/server/metro/runServer-fork.ts:126:10)
+    at instantiateMetroAsync (/Users/tinkerspace/Desktop/mini/mini-project/frontend/node_modules/expo/node_modules/@expo/cli/src/start/server/metro/instantiateMetro.ts:288:40)
+    at MetroBundlerDevServer.startImplementationAsync (/Users/tinkerspace/Desktop/mini/mini-project/frontend/node_modules/expo/node_modules/@expo/cli/src/start/server/metro/MetroBundlerDevServer.ts:1062:69)
+    at MetroBundlerDevServer.startAsync (/Users/tinkerspace/Desktop/mini/mini-project/frontend/node_modules/expo/node_modules/@expo/cli/src/start/server/BundlerDevServer.ts:160:18)
+    at DevServerManager.startAsync (/Users/tinkerspace/Desktop/mini/mini-project/frontend/node_modules/expo/node_modules/@expo/cli/src/start/server/DevServerManager.ts:184:7)

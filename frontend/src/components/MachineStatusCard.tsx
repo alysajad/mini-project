@@ -27,6 +27,24 @@ function formatTime(seconds: number): string {
 }
 
 export default function MachineStatusCard({ machine }: Props) {
+  const [localTime, setLocalTime] = React.useState(machine.timeRemaining);
+
+  // Sync with machine prop when it updates from backend polling
+  React.useEffect(() => {
+    setLocalTime(machine.timeRemaining);
+  }, [machine.timeRemaining]);
+
+  // Local 1-second countdown for smooth UI
+  React.useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (machine.status !== 'idle' && machine.status !== 'completed' && localTime > 0) {
+      interval = setInterval(() => {
+        setLocalTime((prev) => Math.max(0, prev - 1));
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [machine.status, localTime === 0]);
+
   const color = statusColors[machine.status] || '#94A3B8';
   const isActive = machine.status !== 'idle' && machine.status !== 'completed';
 
@@ -48,7 +66,7 @@ export default function MachineStatusCard({ machine }: Props) {
         {isActive && (
           <>
             <Text style={[tw`text-5xl font-bold`, { color }]}>
-              {formatTime(machine.timeRemaining)}
+              {formatTime(localTime)}
             </Text>
             <Text style={tw`text-gray-400 mt-1`}>Time Remaining</Text>
             {machine.currentCycle !== 'None' && (

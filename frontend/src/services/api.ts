@@ -1,6 +1,6 @@
-import { MachineState, MachineStatus, RootBackendState, RootBackendNotification } from '../types/Machine';
-import { FabricAnalysisResult, FabricDetection, API1Result, API1PredictResponse } from '../types/Fabric';
-import { WashCycle, WashHistoryEntry, AppNotification, API2PredictResponse, API2WashingLogic } from '../types/Cycle';
+import { MachineState, MachineStatus } from '../types/Machine';
+import { FabricAnalysisResult, FabricDetection } from '../types/Fabric';
+import { WashCycle, WashHistoryEntry, AppNotification } from '../types/Cycle';
 
 // ─── Backend URLs ─────────────────────────────────────────────────────────────
 // For Android emulator use 10.0.2.2, for physical device use your PC's local IP
@@ -8,87 +8,6 @@ import { WashCycle, WashHistoryEntry, AppNotification, API2PredictResponse, API2
 const ROOT_URL = 'http://localhost:8001';   // Root backend (machine simulator)
 const API1_URL = 'http://localhost:8000';   // API-1 (fabric identifier)
 const API2_URL = 'http://localhost:8002';   // API-2 (washing params predictor)
-
-// ─── Response Transformers ────────────────────────────────────────────────────
-
-function transformBackendState(raw: RootBackendState): MachineState {
-  const statusMap: Record<string, MachineStatus> = {
-    IDLE: 'idle',
-    WASHING: 'washing',
-    RINSING: 'rinsing',
-    SPINNING: 'spinning',
-    ERROR: 'error',
-  };
-
-  const phaseToStage: Record<string, string> = {
-    'Water Fill': 'Filling',
-    'Wash': 'Washing',
-    'Rinse': 'Rinsing',
-    'Spin': 'Spinning',
-  };
-
-  const status = statusMap[raw.status] || 'idle';
-  return {
-    status,
-    stage: raw.current_phase ? (phaseToStage[raw.current_phase] || raw.current_phase) : (status === 'idle' ? 'Ready' : status),
-    timeRemaining: raw.time_remaining * 60, // backend sends minutes, frontend uses seconds
-    waterUsage: raw.wash_config.water_level,
-    detergentUsage: 0, // root backend doesn't track this
-    temperature: raw.wash_config.temperature,
-    loadWeight: raw.current_load_size === 'SMALL' ? 2 : raw.current_load_size === 'LARGE' ? 5 : 3.5,
-    currentCycle: raw.wash_config.mode.replace('_', ' '),
-  };
-}
-
-function transformBackendNotification(raw: RootBackendNotification): AppNotification {
-  return {
-    id: raw.id,
-    type: (raw.type as AppNotification['type']) || 'info',
-    title: raw.type.charAt(0).toUpperCase() + raw.type.slice(1),
-    message: raw.message,
-    timestamp: raw.timestamp,
-  };
-}
-
-function transformAPI1ToFabricResult(raw: API1PredictResponse): FabricAnalysisResult {
-  const fabrics: FabricDetection[] = raw.results
-    .filter((r: API1Result) => r.material_type && !r.error)
-    .map((r: API1Result) => ({
-      name: r.material_type || 'Unknown',
-      confidence: r.confidence_score || 0,
-      fiberCategory: r.fiber_category || 'Unknown',
-      dirtLevel: r.dirt_level || 1,
-      description: r.description || '',
-    }));
-
-  return {
-    fabrics,
-    recommendedCycle: fabrics.length > 0 ? 'AI Analyzed' : 'No fabrics detected',
-  };
-}
-
-/** Derive spinSpeed RPM from mechanical_action since API-2 doesn't return RPM */
-function actionToSpinSpeed(action: string): number {
-  switch (action) {
-    case 'Gentle': return 400;
-    case 'Normal': return 800;
-    case 'Heavy Duty': return 1200;
-    default: return 800;
-  }
-}
-
-function transformAPI2ToWashCycle(raw: API2WashingLogic): WashCycle {
-  return {
-    temperature: raw.temperature_setting,
-    spinSpeed: actionToSpinSpeed(raw.mechanical_action),
-    duration: raw.soak_time + raw.spin_time,
-    detergent: raw.detergent_amount,
-    water: raw.water_level,
-    soakTime: raw.soak_time,
-    washCycles: raw.wash_cycles,
-    agitationPattern: raw.mechanical_action,
-  };
-}
 
 // ─── Mock Data (demo mode when backends are unreachable) ──────────────────────
 
@@ -188,8 +107,7 @@ export const api = {
   getMachineStatus: async (): Promise<MachineState> => {
     try {
       const res = await fetch(`${ROOT_URL}/api/state`);
-      const raw: RootBackendState = await res.json();
-      return transformBackendState(raw);
+      return await res.json();
     } catch {
       return { ...demoMachineState };
     }
@@ -199,8 +117,7 @@ export const api = {
   startWash: async (): Promise<MachineState> => {
     try {
       const res = await fetch(`${ROOT_URL}/api/start`, { method: 'POST' });
-      const raw: RootBackendState = await res.json();
-      return transformBackendState(raw);
+      return await res.json();
     } catch {
       demoMachineState = {
         ...demoMachineState,
@@ -221,8 +138,7 @@ export const api = {
   pauseWash: async (): Promise<MachineState> => {
     try {
       const res = await fetch(`${ROOT_URL}/api/pause`, { method: 'POST' });
-      const raw: RootBackendState = await res.json();
-      return transformBackendState(raw);
+      return await res.json();
     } catch {
       demoMachineState = { ...MOCK_MACHINE_STATUS };
       return { ...demoMachineState };
@@ -233,8 +149,7 @@ export const api = {
   stopWash: async (): Promise<MachineState> => {
     try {
       const res = await fetch(`${ROOT_URL}/api/stop`, { method: 'POST' });
-      const raw: RootBackendState = await res.json();
-      return transformBackendState(raw);
+      return await res.json();
     } catch {
       demoMachineState = { ...MOCK_MACHINE_STATUS };
       return { ...demoMachineState };
@@ -249,8 +164,7 @@ export const api = {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(config),
       });
-      const raw: RootBackendState = await res.json();
-      return transformBackendState(raw);
+      return await res.json();
     } catch {
       return { ...demoMachineState };
     }
@@ -260,8 +174,7 @@ export const api = {
   getNotifications: async (): Promise<AppNotification[]> => {
     try {
       const res = await fetch(`${ROOT_URL}/api/notifications`);
-      const raw: RootBackendNotification[] = await res.json();
-      return raw.map(transformBackendNotification);
+      return await res.json();
     } catch {
       return MOCK_NOTIFICATIONS;
     }
@@ -305,8 +218,7 @@ export const api = {
         throw new Error(`API-1 returned ${res.status}`);
       }
 
-      const raw: API1PredictResponse = await res.json();
-      return transformAPI1ToFabricResult(raw);
+      return await res.json();
     } catch (err) {
       console.error('API-1 analyzeFabric error:', err);
       return MOCK_FABRIC_ANALYSIS;
@@ -314,7 +226,7 @@ export const api = {
   },
 
   // Get raw API-1 result for passing to API-2
-  analyzeFabricRaw: async (imageUri: string, filename?: string): Promise<API1PredictResponse | null> => {
+  analyzeFabricRaw: async (imageUri: string, filename?: string): Promise<FabricAnalysisResult | null> => {
     try {
       const formData = new FormData();
       formData.append('files', {
@@ -342,20 +254,19 @@ export const api = {
   // ---- API-2 (Washing Parameter Predictor) ---- //
 
   // POST /predict — send one API-1 result item, get washing params
-  getWashingParams: async (api1Result: API1Result): Promise<WashCycle> => {
+  getWashingParams: async (fabric: FabricDetection): Promise<WashCycle> => {
     try {
       const res = await fetch(`${API2_URL}/predict`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(api1Result),
+        body: JSON.stringify(fabric),
       });
 
       if (!res.ok) {
         throw new Error(`API-2 returned ${res.status}`);
       }
 
-      const raw: API2PredictResponse = await res.json();
-      return transformAPI2ToWashCycle(raw.washing_logic);
+      return await res.json();
     } catch (err) {
       console.error('API-2 getWashingParams error:', err);
       return MOCK_RECOMMENDED_CYCLE;
@@ -368,12 +279,12 @@ export const api = {
   fullPipeline: async (imageUri: string, filename?: string): Promise<{
     fabricResult: FabricAnalysisResult;
     washCycle: WashCycle;
-    rawAPI1: API1PredictResponse | null;
+    rawAPI1: FabricAnalysisResult | null;
   }> => {
     // Step 1: Send image to API-1
     const rawAPI1 = await api.analyzeFabricRaw(imageUri, filename);
 
-    if (!rawAPI1 || rawAPI1.results.length === 0) {
+    if (!rawAPI1 || rawAPI1.fabrics.length === 0) {
       return {
         fabricResult: MOCK_FABRIC_ANALYSIS,
         washCycle: MOCK_RECOMMENDED_CYCLE,
@@ -381,11 +292,10 @@ export const api = {
       };
     }
 
-    // Transform API-1 results for display
-    const fabricResult = transformAPI1ToFabricResult(rawAPI1);
+    const fabricResult = rawAPI1;
 
     // Step 2: Take the first valid result and send to API-2
-    const validResult = rawAPI1.results.find(r => r.material_type && !r.error);
+    const validResult = rawAPI1.fabrics.find((r: FabricDetection) => r.name !== 'Unknown');
     if (!validResult) {
       return {
         fabricResult,
@@ -421,14 +331,14 @@ export const api = {
         spin_speed: cycle.spinSpeed || 800,
         temperature: cycle.temperature || 40,
         extra_rinse: false,
+        duration: cycle.duration,
       };
       const res = await fetch(`${ROOT_URL}/api/config`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(config),
       });
-      const raw: RootBackendState = await res.json();
-      return transformBackendState(raw);
+      return await res.json();
     } catch {
       demoMachineState = {
         ...demoMachineState,

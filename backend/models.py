@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional
 from enum import Enum
 from datetime import datetime
@@ -9,16 +9,6 @@ class MachineStatus(str, Enum):
     RINSING = "RINSING"
     SPINNING = "SPINNING"
     ERROR = "ERROR"
-
-class FabricType(str, Enum):
-    COTTON = "COTTON"
-    SYNTHETIC = "SYNTHETIC"
-    MIXED = "MIXED"
-
-class ColorCategory(str, Enum):
-    LIGHT = "LIGHT"
-    DARK = "DARK"
-    MIXED = "MIXED"
 
 class LoadSize(str, Enum):
     SMALL = "SMALL"
@@ -38,18 +28,29 @@ class WashConfig(BaseModel):
     spin_speed: int = 800  # RPM
     temperature: int = 40  # Celsius
     extra_rinse: bool = False
+    duration: Optional[int] = None
 
+# Exact match for frontend's MachineState
 class MachineState(BaseModel):
+    status: str = "idle"
+    stage: str = "Ready"
+    timeRemaining: int = 0
+    waterUsage: int = 0
+    detergentUsage: int = 0
+    temperature: int = 0
+    loadWeight: float = 0.0
+    currentCycle: str = "None"
+
+# Internal tracking state for the simulator
+class InternalState(BaseModel):
     status: MachineStatus = MachineStatus.IDLE
     current_load_size: LoadSize = LoadSize.MEDIUM
-    detected_fabric: FabricType = FabricType.MIXED
-    detected_color: ColorCategory = ColorCategory.MIXED
-    time_remaining: int = 0  # In minutes
+    time_remaining: int = 0  # In seconds
     wash_config: WashConfig
     door_locked: bool = False
     water_supply_ok: bool = True
-    current_phase: Optional[str] = None # 'Water Fill', 'Wash', 'Rinse', 'Spin'
-    
+    current_phase: Optional[str] = None
+
 class AIInsight(BaseModel):
     fabric_confidence: float
     color_confidence: float
@@ -59,6 +60,7 @@ class AIInsight(BaseModel):
 
 class Notification(BaseModel):
     id: str
-    type: str # 'info', 'warning', 'error'
+    type: str  # 'info', 'warning', 'error', 'success'
+    title: str
     message: str
-    timestamp: datetime
+    timestamp: str

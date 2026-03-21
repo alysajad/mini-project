@@ -21,7 +21,11 @@
       "edgeToEdgeEnabled": true
     },
     "platforms": [
-      "android"
-    ]
+      "android",
+      "ios"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.smartwasher.app"
+    }
   }
 }

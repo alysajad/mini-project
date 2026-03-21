@@ -1,0 +1,46 @@
+/Users/tinkerspace/Desktop/mini/mini-project/backend/api2/main.py:19: FutureWarning: 
+
+All support for the `google.generativeai` package has ended. It will no longer be receiving 
+updates or bug fixes. Please switch to the `google.genai` package as soon as possible.
+See README for more details:
+
+https://github.com/google-gemini/deprecated-generative-ai-python/blob/main/README.md
+
+  import google.generativeai as genai
+INFO:     Started server process [44288]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8002 (Press CTRL+C to quit)
+2026-03-21 17:47:14,489 | INFO     | washing-prediction | Received prediction request — material=Knit Jersey (Likely Cotton/Poly Blend), fiber=Natural, dirt=5
+2026-03-21 17:47:14,490 | INFO     | washing-prediction | 🤖 Requesting AI analysis for: Knit Jersey (Likely Cotton/Poly Blend) (Natural), dirt=5, confidence=0.90
+2026-03-21 17:47:14,490 | INFO     | washing-prediction | 🎯 Using models: ['gemini-flash-latest', 'gemini-2.5-flash']
+2026-03-21 17:47:14,490 | INFO     | washing-prediction | 🔄 Attempt 1/2: Trying Gemini model: gemini-flash-latest
+2026-03-21 17:47:14,778 | ERROR    | washing-prediction | ❌ Model gemini-flash-latest failed: 429 You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3-flash
+Please retry in 45.167841587s. [links {
+  description: "Learn more about Gemini API quotas"
+  url: "https://ai.google.dev/gemini-api/docs/rate-limits"
+}
+, violations {
+  quota_metric: "generativelanguage.googleapis.com/generate_content_free_tier_requests"
+  quota_id: "GenerateRequestsPerDayPerProjectPerModel-FreeTier"
+  quota_dimensions {
+    key: "model"
+    value: "gemini-3-flash"
+  }
+  quota_dimensions {
+    key: "location"
+    value: "global"
+  }
+  quota_value: 20
+}
+, retry_delay {
+  seconds: 45
+}
+]
+2026-03-21 17:47:14,778 | WARNING  | washing-prediction | ⏳ Quota exceeded for gemini-flash-latest, waiting 10s before trying next model...
+2026-03-21 17:47:24,779 | INFO     | washing-prediction | 🔄 Attempt 2/2: Trying Gemini model: gemini-2.5-flash
+2026-03-21 17:47:36,541 | INFO     | washing-prediction | 📊 Raw AI response: {"temperature": 40, "spinSpeed": 1000, "duration": 75, "detergent": 40, "water": 18, "soakTime": 30, "washCycles": 1, "agitationPattern": "Normal"}
+2026-03-21 17:47:36,542 | INFO     | washing-prediction | ✅ SUCCESS! AI generated parameters using gemini-2.5-flash
+2026-03-21 17:47:36,542 | INFO     | washing-prediction | Prediction complete — cycles=1, action=Normal, detergent=40
+INFO:     127.0.0.1:51187 - "POST /predict HTTP/1.1" 200 OK

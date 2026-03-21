@@ -52,6 +52,12 @@ async def predict_material(image_bytes: bytes, previous_error: str = None, max_r
 
         base_prompt = """Objective: Analyze the provided image of a textile and return a structured JSON response identifying the material, its properties (including fiber category), and current soil level for washing optimization.
 
+            0. Fabric Validation:
+            First, verify if the given image actually contains a fabric, clothing material, or textile. If it does NOT, or if the material is completely unrecognizable, you MUST return exactly this JSON and nothing else:
+            {
+              "error": "Not a fabric"
+            }
+
             1. Material Identification:
 
             Target: Identify the specific fabric name and weave (e.g., "Cotton Twill").
@@ -76,7 +82,7 @@ async def predict_material(image_bytes: bytes, previous_error: str = None, max_r
 
             Level 5: Emergency. Complete saturation with thick grime or heavy industrial oils.
 
-        4. Required JSON Output Format:
+        4. Required JSON Output Format (if it IS a fabric):
         {
           "material_type": "[Fabric Name]",
           "fiber_category": "[Natural/Synthetic/Semi-synthetic]",
@@ -87,6 +93,7 @@ async def predict_material(image_bytes: bytes, previous_error: str = None, max_r
 
         Rules:
         - Return ONLY the JSON object, no additional text
+        - If not a fabric, return exactly {"error": "Not a fabric"}
         - material_type: Specific fabric name (e.g., "Cotton Twill", "Polyester Blend")
         - fiber_category: Must be exactly one of: Natural, Synthetic, Semi-synthetic
         - description: Exactly 3 lines describing durability, wrinkle resistance, breathability
